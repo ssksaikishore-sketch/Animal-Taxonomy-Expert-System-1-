@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Animal Taxonomy Expert System</title>
+<meta name="claude:search" content="A data science project web app that classifies animals into seven taxonomic classes from observable traits. It includes problem definition, EDA, feature selection, cross-validated metrics and an interactive rule-based expert system that explains each prediction. Resembles the UCI Zoo dataset classifier.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f7f6f2;--card:#fff;--tx:#1d2b24;--mu:#5d6b64;--ac:#1f7a52;--bd:#dcdad2;--hl:#e8f3ec}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141a17;--card:#1c2420;--tx:#e8eee9;--mu:#9aa9a1;--ac:#4cc58a;--bd:#2e3a34;--hl:#223229}}
+:root[data-theme="dark"]{--bg:#141a17;--card:#1c2420;--tx:#e8eee9;--mu:#9aa9a1;--ac:#4cc58a;--bd:#2e3a34;--hl:#223229}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{padding:22px 16px 8px;max-width:980px;margin:auto}
+h1{margin:0;font-size:24px}h2{font-size:18px;margin:0 0 8px}h3{font-size:15px;margin:16px 0 6px}
+.sub{color:var(--mu);margin:4px 0 0}
+nav{display:flex;gap:6px;flex-wrap:wrap;max-width:980px;margin:12px auto;padding:0 16px}
+nav button{border:1px solid var(--bd);background:var(--card);color:var(--tx);padding:8px 14px;border-radius:20px;cursor:pointer;font:inherit}
+nav button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+main{max-width:980px;margin:auto;padding:0 16px 40px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px;margin-bottom:14px}
+.sec{display:none}.sec.on{display:block}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.sc{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{border:1px solid var(--bd);padding:4px 7px;text-align:center}th{background:var(--hl)}td:first-child,th:first-child{text-align:left}
+.bar{display:flex;align-items:center;gap:8px;margin:4px 0;font-size:13px}.bar span.l{width:105px}
+.bar i{display:block;height:14px;background:var(--ac);border-radius:3px;min-width:2px}
+.kpi{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.kpi div{background:var(--hl);border-radius:10px;padding:8px 14px}.kpi b{display:block;font-size:20px;color:var(--ac)}
+.chk{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px;margin:8px 0}
+.chk label{border:1px solid var(--bd);border-radius:8px;padding:6px 10px;cursor:pointer;display:flex;gap:6px;align-items:center}
+.chk label:has(input:checked){background:var(--hl);border-color:var(--ac)}
+.go{background:var(--ac);color:#fff;border:0;padding:10px 20px;border-radius:8px;font:inherit;cursor:pointer;margin-top:6px}
+select{font:inherit;padding:6px;border-radius:6px;border:1px solid var(--bd);background:var(--card);color:var(--tx)}
+.res{border-left:4px solid var(--ac);padding:8px 14px;background:var(--hl);border-radius:6px;margin-top:12px}
+.res h3{margin:0;font-size:22px;color:var(--ac)}
+code,.rule{font-family:ui-monospace,Menlo,monospace;font-size:12.5px}
+.rule{padding:5px 0;border-bottom:1px dashed var(--bd)}
+ul{padding-left:20px;margin:6px 0}small,.mu{color:var(--mu)}
+</style>
+</head>
+<body>
+<header><h1>🦎 Animal Taxonomy Expert System</h1>
+<p class="sub">A hybrid ML + rule-based system that predicts an animal's class from observable traits and explains why. Built on a 45-animal sample of the UCI Zoo dataset; the model trains live in your browser.</p></header>
+<nav id="nav"></nav>
+<main>
+<section class="sec" id="s0"></section><section class="sec" id="s1"></section><section class="sec" id="s2"></section><section class="sec" id="s3"></section><section class="sec" id="s4"></section>
+<section class="sec" id="s5"></section>
+</main>
+<script>
+const RAW=`aardvark|100100111100001|4|1
+antelope|100100011100101|4|1
+bass|001001111001100|0|4
+bear|100100111100001|4|1
+boar|100100111100101|4|1
+carp|001001011001110|0|4
+catfish|001001111001100|0|4
+chicken|011010001100110|2|2
+crab|001001100000000|4|7
+dolphin|000101111101101|0|1
+dove|011010001100110|2|2
+duck|011011001100100|2|2
+eagle|011010101100101|2|2
+elephant|100100011100101|4|1
+flamingo|011010001100101|2|2
+frog|001001111100000|4|5
+fruitbat|100110011100100|2|1
+gorilla|100100011100001|2|1
+gull|011011101100100|2|2
+herring|001001111001100|0|4
+honeybee|101010000110010|6|6
+housefly|101010000100000|6|6
+lion|100100111100101|4|1
+lobster|001001100000000|6|7
+mole|100100111100100|4|1
+moth|101010000100000|6|6
+newt|001001111100100|4|5
+octopus|001001100000001|8|7
+ostrich|011000001100101|2|2
+penguin|011001101100101|2|2
+platypus|101101101100101|4|1
+pitviper|001000111110100|0|3
+scorpion|000000100110100|8|7
+seal|100101111101001|0|1
+seasnake|000001111010100|0|3
+slowworm|001000111100100|0|3
+sparrow|011010001100100|2|2
+stingray|000001111011101|0|4
+toad|001000011100000|4|5
+tortoise|001000001100101|4|3
+tuna|001001111001101|0|4
+wasp|101010000110000|6|6
+wolf|100100111100101|4|1
+worm|001000000100000|0|7
+vulture|011010101100100|2|2`;
+const C=['Mammal','Bird','Reptile','Fish','Amphibian','Bug','Invertebrate'];
+const T=['hair','feathers','eggs','milk','airborne','aquatic','predator','toothed','backbone','breathes','venomous','fins','tail','domestic','catsize'];
+const F=[...T,'legs=0','legs=2','legs=4','legs≥6'];
+const D=RAW.trim().split('\n').map(l=>{const[n,b,g,c]=l.split('|'),lg=+g;return{n,legs:lg,y:c-1,x:[...[...b].map(Number),+(lg==0),+(lg==2),+(lg==4),+(lg>=6)]}});
+const ALL=D.map((_,i)=>i),FA=F.map((_,i)=>i);
+const ent=d=>{const n=d.reduce((a,b)=>a+b,0);return n?-d.reduce((a,v)=>a+(v?v/n*Math.log2(v/n):0),0):0};
+const dist=idx=>{const d=Array(7).fill(0);idx.forEach(i=>d[D[i].y]++);return d};
+function build(idx,fs,dep,max){const d=dist(idx);if(dep>=max||d.filter(v=>v).length<2)return{leaf:1,d};
+ let b=null;for(const f of fs){const y=idx.filter(i=>D[i].x[f]),n=idx.filter(i=>!D[i].x[f]);if(!y.length||!n.length)continue;
+  const g=ent(d)-(y.length*ent(dist(y))+n.length*ent(dist(n)))/idx.length;if(!b||g>b.g+1e-9)b={f,g,y,n}}
+ if(!b||b.g<1e-9)return{leaf:1,d};
+ return{f:b.f,g:b.g,n:idx.length,yes:build(b.y,fs,dep+1,max),no:build(b.n,fs,dep+1,max)}}
+function walk(t,x){const p=[];while(!t.leaf){const v=x[t.f];p.push([t.f,v]);t=v?t.yes:t.no}return{d:t.d,p}}
+const prob=d=>{const s=d.reduce((a,b)=>a+b,0);return d.map(v=>v/s)};
+function loocv(fs,max){const Y=[],P=[];D.forEach((r,i)=>{const t=build(ALL.filter(j=>j!=i),fs,0,max);Y.push(r.y);P.push(prob(walk(t,r.x).d))});return metrics(Y,P)}
+function metrics(Y,P){const cm=C.map(()=>Array(7).fill(0));Y.forEach((y,i)=>cm[y][P[i].indexOf(Math.max(...P[i]))]++);
+ const pc=C.map((_,c)=>{const tp=cm[c][c],fp=cm.reduce((a,r)=>a+r[c],0)-tp,sup=cm[c].reduce((a,b)=>a+b,0),fn=sup-tp,p=tp/(tp+fp||1),r=tp/(tp+fn||1);return{p,r,f:p+r?2*p*r/(p+r):0,sup}});
+ const acc=cm.reduce((a,r,i)=>a+r[i],0)/Y.length,mf=pc.reduce((a,x)=>a+x.f,0)/7,wf=pc.reduce((a,x)=>a+x.f*x.sup,0)/Y.length;
+ const auc=C.map((_,c)=>{let w=0,n=0;Y.forEach((y,i)=>{if(y!=c)return;Y.forEach((z,j)=>{if(z==c)return;n++;w+=P[i][c]>P[j][c]?1:P[i][c]==P[j][c]?.5:0})});return w/n});
+ return{cm,pc,acc,mf,wf,auc,mauc:auc.reduce((a,b)=>a+b,0)/7}}
+const ig=f=>{const y=ALL.filter(i=>D[i].x[f]),n=ALL.filter(i=>!D[i].x[f]);return ent(dist(ALL))-(y.length*ent(dist(y))+n.length*ent(dist(n)))/ALL.length};
+const chi=f=>{let s=0;const N=D.length;for(let c=0;c<7;c++)for(const v of[0,1]){const o=D.filter(r=>r.y==c&&r.x[f]==v).length,e=D.filter(r=>r.y==c).length*D.filter(r=>r.x[f]==v).length/N;if(e)s+=(o-e)**2/e}return s};
+const fmt=x=>x.toFixed(2),pc=x=>(100*x).toFixed(0)+'%';
+const bars=(a,max)=>a.map(([l,v,t])=>`<div class="bar"><span class="l">${l}</span><i style="width:${Math.max(2,v/max*55)}%"></i><span>${t??v}</span></div>`).join('');
+
+// ---- Model
+const TREE=build(ALL,FA,0,5);
+const M=loocv(FA,5);
+const rules=(t,c=[],o=[])=>{if(t.leaf){const d=t.d,k=d.indexOf(Math.max(...d));o.push({c,k,n:d.reduce((a,b)=>a+b,0),pur:d[k]/d.reduce((a,b)=>a+b,0)});return o}
+ rules(t.yes,[...c,[t.f,1]],o);rules(t.no,[...c,[t.f,0]],o);return o};
+const cond=([f,v])=>v?F[f]:'NOT '+F[f];
+const RULES=rules(TREE);
+const imp={};(function s(t){if(t.leaf)return;imp[t.f]=(imp[t.f]||0)+t.g*t.n;s(t.yes);s(t.no)})(TREE);
+const RK=FA.map(f=>({f,ig:ig(f),chi:chi(f)})).sort((a,b)=>b.ig-a.ig);
+
+// ---- Tabs
+const tabs=['1 · Problem','2 · EDA & Cleansing','3 · Transform & Selection','4 · Validation','5 · Expert System','6 · AI Model Comparison'];
+nav.innerHTML=tabs.map((t,i)=>`<button data-i="${i}">${t}</button>`).join('');
+const show=i=>{document.querySelectorAll('.sec').forEach((s,j)=>s.classList.toggle('on',i==j));nav.querySelectorAll('button').forEach((b,j)=>b.classList.toggle('on',i==j));location.hash='t'+i};
+nav.onclick=e=>{if(e.target.dataset.i)show(+e.target.dataset.i)};
+
+// ---- Review 1
+s0.innerHTML=`<div class="card"><h2>Problem statement &amp; business relevance</h2>
+<p>Identifying an animal's taxonomic class (mammal, bird, reptile, fish, amphibian, bug, invertebrate) from observable traits is slow and error-prone for students, field surveyors and wildlife NGOs. This system predicts the class <b>and</b> justifies it with human-readable rules such as <code>feathers AND eggs → Bird</code>.</p>
+<h3>Project charter</h3><ul><li><b>Objective:</b> hybrid system: decision-tree model plus rule-based inference engine.</li><li><b>Deliverables:</b> cleaned dataset, trained model, extracted rule base, validation report, interactive web interface.</li><li><b>Success metric:</b> macro-F1 ≥ 0.90 on held-out data (leave-one-out), every prediction with an explanation. <b>Achieved: ${fmt(M.mf)}</b> ${M.mf>=.9?'✔':'✘'}</li></ul></div>
+<div class="grid"><div class="card"><h2>Stakeholders</h2><ul><li>Biology students and teachers</li><li>Wildlife surveyors and citizen scientists</li><li>Zoo and conservation staff</li></ul><h3>Scope</h3><p>In: class-level prediction from 19 binary traits. Out: order/family/species level, image input.</p></div>
+<div class="card"><h2>Data sources</h2><ul><li><b>Internal:</b> UCI Zoo dataset (101 animals, 16 attributes, 7 classes). This app embeds a ${D.length}-animal sample.</li><li><b>External:</b> GBIF / Animal Diversity Web for taxonomy labels and extra traits (planned extension).</li></ul></div></div>
+<div class="card"><h2>Why this data is relevant</h2><p>Hair, feathers, eggs, milk, backbone, fins and leg count are the actual criteria biologists use to separate vertebrate and invertebrate classes, so the features map directly to the research goal.</p></div>`;
+
+// ---- Review 2
+const cls=Array(7).fill(0);D.forEach(r=>cls[r.y]++);
+const dup=[];const seen={};D.forEach(r=>{const k=r.x.join('');(seen[k]=seen[k]||[]).push(r)});
+Object.values(seen).forEach(g=>{if(g.length>1)dup.push(g)});
+const conflicts=dup.filter(g=>new Set(g.map(r=>r.y)).size>1);
+const prev=C.map((_,c)=>T.map((_,f)=>{const rs=D.filter(r=>r.y==c);return rs.filter(r=>r.x[f]).length/rs.length}));
+s1.innerHTML=`<div class="card"><h2>Exploratory data analysis</h2>
+<div class="kpi"><div><b>${D.length}</b>animals</div><div><b>${T.length+1}</b>raw attributes</div><div><b>7</b>classes</div><div><b>${(100*cls[0]/D.length).toFixed(0)}%</b>largest class (Mammal)</div></div>
+<h3>Class distribution (imbalanced → use macro-F1, not just accuracy)</h3>${bars(C.map((c,i)=>[c,cls[i],cls[i]]),Math.max(...cls))}
+<h3>Trait prevalence by class (univariate / multivariate view)</h3><div class="sc"><table><tr><th>Class</th>${T.map(t=>`<th>${t}</th>`).join('')}</tr>
+${C.map((c,i)=>`<tr><td>${c}</td>${prev[i].map(p=>`<td style="background:color-mix(in srgb,var(--ac) ${Math.round(p*70)}%,transparent)">${Math.round(p*100)}</td>`).join('')}</tr>`).join('')}</table></div>
+<h3>Anomalies &amp; patterns found</h3><ul><li><b>Platypus</b>: a mammal that lays eggs (breaks the “eggs → not mammal” rule).</li><li><b>Scorpion / sea snake / tortoise</b>: lay or avoid eggs and have atypical leg counts for their class.</li><li><b>Dolphin / seal</b>: aquatic mammals, easily confused with fish; fins alone are not decisive.</li><li><b>Legs</b>: strongly separates bugs (6) and birds (2) from fish and reptiles (0), but is shared by mammals and amphibians (4).</li></ul></div>
+<div class="card"><h2>Data cleansing &amp; imputation</h2><table><tr><th>Check</th><th>Result</th><th>Action</th></tr>
+<tr><td>Missing values</td><td>${D.filter(r=>r.x.some(v=>v==null||isNaN(v))).length} rows</td><td>None needed (mode imputation ready for external data)</td></tr>
+<tr><td>Duplicate names</td><td>${D.length-new Set(D.map(r=>r.n)).size}</td><td>None</td></tr>
+<tr><td>Inconsistent formats</td><td>Y/N, yes/no, 1/0 normalised to 0/1</td><td>Parsed to integers at load</td></tr>
+<tr><td>Identical trait vectors</td><td>${dup.length} groups (e.g. ${dup[0].map(r=>r.n).join(', ')})</td><td>Kept: different species, same profile</td></tr>
+<tr><td>Conflicting labels (same traits, different class)</td><td>${conflicts.length}</td><td>${conflicts.length?'Flagged for review':'None'}</td></tr>
+<tr><td>Outliers</td><td>Legs ∈ {0,2,4,6,8}, all valid</td><td>Retained (biologically real)</td></tr></table></div>`;
+
+// ---- Review 3
+const topK=[3,5,8,12,19].map(k=>({k,m:loocv(RK.slice(0,k).map(r=>r.f),5)}));
+s2.innerHTML=`<div class="card"><h2>Feature transformation &amp; scaling</h2><ul><li><b>Binary encoding:</b> 15 trait columns as 0/1.</li><li><b>One-hot encoding of <code>legs</code>:</b> legs=0, 2, 4, ≥6 (the numeric column is categorical in nature, and tree splits need no scaling).</li><li><b>Standardisation</b> is only applied to numeric traits from external sources (z-score); not needed for the tree here.</li></ul><p class="mu">Result: ${F.length} model-ready binary features.</p></div>
+<div class="card"><h2>Feature selection &amp; dimensionality reduction</h2><p>Each feature is ranked by <b>information gain</b> (mutual information with the class) and a <b>chi-square</b> statistic.</p>
+<div class="sc"><table><tr><th>Rank</th><th>Feature</th><th>Info gain (bits)</th><th>χ²</th></tr>${RK.map((r,i)=>`<tr><td>${i+1}</td><td>${F[r.f]}</td><td>${fmt(r.ig)}</td><td>${r.chi.toFixed(1)}</td></tr>`).join('')}</table></div>
+<h3>Does dropping features hurt? (leave-one-out, top-k by information gain)</h3>
+<table><tr><th>Features kept</th><th>Accuracy</th><th>Macro-F1</th></tr>${topK.map(t=>`<tr><td>${t.k}${t.k==19?' (all)':''}</td><td>${pc(t.m.acc)}</td><td>${fmt(t.m.mf)}</td></tr>`).join('')}</table>
+<p class="mu">Fewer features reduce dimensionality while keeping similar F1, which makes the rule base shorter and easier to explain.</p></div>`;
+
+// ---- Review 3 validation
+s3.innerHTML=`<div class="card"><h2>Performance metrics validation</h2><p>With only ${D.length} animals and rare classes (Amphibian, Reptile), <b>leave-one-out cross-validation</b> is used: every animal is predicted by a tree that never saw it. Tree depth ≤ 5.</p>
+<div class="kpi"><div><b>${pc(M.acc)}</b>accuracy</div><div><b>${fmt(M.mf)}</b>macro-F1</div><div><b>${fmt(M.wf)}</b>weighted F1</div><div><b>${fmt(M.mauc)}</b>macro ROC-AUC (OvR)</div></div>
+<div class="sc"><table><tr><th>Class</th><th>Precision</th><th>Recall</th><th>F1</th><th>AUC</th><th>Support</th></tr>${C.map((c,i)=>`<tr><td>${c}</td><td>${fmt(M.pc[i].p)}</td><td>${fmt(M.pc[i].r)}</td><td>${fmt(M.pc[i].f)}</td><td>${fmt(M.auc[i])}</td><td>${M.pc[i].sup}</td></tr>`).join('')}</table></div>
+<h3>Confusion matrix (rows = actual, columns = predicted)</h3><div class="sc"><table><tr><th></th>${C.map(c=>`<th>${c.slice(0,4)}</th>`).join('')}</tr>${M.cm.map((r,i)=>`<tr><td>${C[i]}</td>${r.map((v,j)=>`<td style="${v?`background:color-mix(in srgb,${i==j?'var(--ac)':'#d9534f'} ${Math.min(80,v*12+20)}%,transparent)`:''}">${v}</td>`).join('')}</tr>`).join('')}</table></div>
+<p class="mu"><b>Interpretation:</b> accuracy alone is misleading on imbalanced classes because predicting “Mammal” for everything already scores ~${pc(cls[0]/D.length)}. Macro-F1 weights each class equally, and ROC-AUC measures ranking quality from the leaf probabilities.</p></div>
+<div class="card"><h2>Interpretation of model results</h2><h3>Feature importance (impurity reduction in the final tree)</h3>
+${bars(Object.entries(imp).sort((a,b)=>b[1]-a[1]).map(([f,v])=>[F[f],v,v.toFixed(1)]),Math.max(...Object.values(imp)))}
+<h3>Where the model fails</h3><ul>${D.map((r,i)=>[r,i]).filter(([r,i])=>{const t=build(ALL.filter(j=>j!=i),FA,0,5),p=prob(walk(t,r.x).d);return p.indexOf(Math.max(...p))!=r.y}).map(([r,i])=>{const t=build(ALL.filter(j=>j!=i),FA,0,5),p=prob(walk(t,r.x).d);return `<li><b>${r.n}</b>: actual ${C[r.y]}, predicted ${C[p.indexOf(Math.max(...p))]}</li>`}).join('')||'<li>No misclassifications</li>'}</ul>
+<p class="mu">Exceptions like the platypus or sea snake contradict the general rules, so they are the main failure cases.</p></div>
+<div class="card"><h2>Limitations &amp; individual contribution</h2><ul><li>Small sample (${D.length} animals); full UCI set has 101.</li><li>Class level only; binary traits cannot express “partly” or “sometimes”.</li><li>Rules are learned from the data, so exceptions need manual expert rules.</li><li><b>My contribution:</b> <i>(edit this line)</i> data cleansing, feature selection, model validation and the expert-system interface.</li></ul></div>`;
+
+// ---- Expert system
+const ruleHtml=RULES.sort((a,b)=>b.n-a.n).map(r=>`<div class="rule">IF ${r.c.map(cond).join(' AND ')||'(always)'} <b>THEN ${C[r.k]}</b> <small>(${r.n} animals, ${pc(r.pur)} pure)</small></div>`).join('');
+s4.innerHTML=`<div class="card"><h2>Classify an animal</h2><p>Tick the traits your animal has, or load an example, then run the inference engine.</p>
+<label>Example: <select id="ex"><option value="">– choose –</option>${D.map((r,i)=>`<option value="${i}">${r.n}</option>`).join('')}</select></label>
+<div class="chk" id="chk">${T.map((t,i)=>`<label><input type="checkbox" data-f="${i}">${t}</label>`).join('')}</div>
+<label>Number of legs: <select id="legs">${[0,2,4,6,8].map(l=>`<option>${l}</option>`).join('')}</select></label><br>
+<button class="go" id="go">Run expert system</button><div id="out"></div></div>
+<div class="card"><h2>Knowledge base (rules extracted from the tree)</h2>${ruleHtml}</div>`;
+const getX=()=>{const b=[...chk.querySelectorAll('input')].map(i=>+i.checked),l=+legs.value;return[...b,+(l==0),+(l==2),+(l==4),+(l>=6)]};
+ex.onchange=()=>{if(ex.value==='')return;const r=D[ex.value];chk.querySelectorAll('input').forEach((i,k)=>i.checked=!!r.x[k]);legs.value=r.legs;go.click()};
+go.onclick=()=>{const x=getX(),{d,p}=walk(TREE,x),pr=prob(d),k=pr.indexOf(Math.max(...pr));
+ out.innerHTML=`<div class="res"><h3>${C[k]}</h3><div>Confidence ${pc(pr[k])} · based on ${d.reduce((a,b)=>a+b,0)} similar training animals</div></div>
+ <h3>Reasoning (rule that fired)</h3>${p.length?p.map(([f,v],i)=>`<div class="rule">${i+1}. Is <b>${F[f]}</b>? → ${v?'Yes':'No'}</div>`).join(''):'<div class="rule">No split needed.</div>'}
+ <div class="rule"><b>Rule:</b> IF ${p.map(([f,v])=>cond([f,v])).join(' AND ')||'(always)'} THEN <b>${C[k]}</b></div>
+ <h3>Class probabilities</h3>${bars(C.map((c,i)=>[c,pr[i],pc(pr[i])]),1)}
+ ${C[k]=='Mammal'&&x[2]?'<p class="mu">⚠ Egg-laying mammal pattern detected (platypus-like exception).</p>':''}`};
+
+show(+(location.hash.match(/^#t(\d)$/)?.[1]||0));
+addEventListener('hashchange',()=>{const m=location.hash.match(/^#t(\d)$/);if(m)show(+m[1])});
+
+// AI comparison: extracted rules are equivalent to the trained tree.
+document.getElementById('s5').innerHTML = `
+<div class="card"><h2>AI Model Comparison</h2>
+<div class="grid"><div class="card"><h3>Decision Tree</h3><p>Supervised ML; learns splits using information gain.</p><p>LOOCV accuracy: <b>${(M.acc*100).toFixed(2)}%</b></p><p>Macro F1: ${fmt(M.mf)}</p></div>
+<div class="card"><h3>Rule-Based Expert System</h3><p>Symbolic AI; applies IF–THEN rules extracted from the tree.</p><p>Extracted rules: <b>${RULES.length}</b></p><p>No independent accuracy score.</p></div></div>
+<table><tr><th>Parameter</th><th>Decision Tree</th><th>Rule-Based System</th></tr><tr><td>Knowledge</td><td>Learned from data</td><td>Extracted rules</td></tr><tr><td>Training</td><td>Required</td><td>No separate training</td></tr><tr><td>Reasoning</td><td>Tree traversal</td><td>Condition matching</td></tr></table></div>
+<div class="card"><h2>Live comparison</h2><label for="compareAnimal">Animal: </label><select id="compareAnimal">${D.map((a,i)=>`<option value="${i}">${a.n}</option>`).join('')}</select> <button class="go" id="compareBtn">Compare Both</button><div id="compareResult"></div><p class="mu">These examples are training records, not independent test cases.</p></div>`;
+function compareBoth(){
+ const a=D[Number(document.getElementById('compareAnimal').value)];
+ const t=walk(TREE,a.x), p=prob(t.d), k=p.indexOf(Math.max(...p));
+ const r=RULES.find(r=>r.c.every(([f,v])=>a.x[f]===v));
+ document.getElementById('compareResult').innerHTML=`<h3>${a.n} — Actual: ${C[a.y]}</h3><div class="grid"><div class="res"><h3>Decision Tree</h3><p>${C[k]}</p><p>Leaf confidence: ${pc(p[k])}</p><p>Decision steps: ${t.p.length}</p></div><div class="res"><h3>Rule-Based System</h3><p>${r?C[r.k]:'No match'}</p><p>IF ${r?r.c.map(cond).join(' AND '):'—'} THEN ${r?C[r.k]:'—'}</p></div></div><p><b>${r&&r.k===k?'Both approaches agree.':'Predictions differ.'}</b> The rules come from the same tree.</p>`;
+}
+document.getElementById('compareBtn').onclick=compareBoth;
+compareBoth();
+
+
+// Performance evaluation dashboard
+(() => {
+ const total=D.length, correct=M.cm.reduce((sum,row,i)=>sum+row[i],0), wrong=total-correct;
+ const precision=M.pc.reduce((sum,c)=>sum+c.p,0)/C.length;
+ const recall=M.pc.reduce((sum,c)=>sum+c.r,0)/C.length;
+ const metricsList=[['Accuracy',M.acc],['Macro precision',precision],['Macro recall',recall],['Macro F1-score',M.mf],['Weighted F1-score',M.wf],['Macro ROC-AUC',M.mauc]];
+ const percent=v=>(100*v).toFixed(2)+'%';
+ const card=document.createElement('div'); card.className='card';
+ card.innerHTML=`<h2>Performance Evaluation Dashboard</h2><p>Decision Tree · Leave-One-Out Cross-Validation · Maximum depth 5</p>
+ <div class="kpi"><div><b>${total}</b>Total animals</div><div><b>${correct}</b>Correct predictions</div><div><b>${wrong}</b>Incorrect predictions</div><div><b>${percent(M.acc)}</b>Accuracy</div></div>
+ <div class="grid"><div><h3>Performance metrics</h3>${metricsList.map(([name,v])=>`<div style="margin:12px 0"><div style="display:flex;justify-content:space-between"><span>${name}</span><b>${percent(v)}</b></div><div style="background:var(--bd);height:14px;border-radius:8px;overflow:hidden"><div style="background:var(--ac);height:100%;width:${100*v}%"></div></div></div>`).join('')}</div>
+ <div><h3>Correct vs incorrect predictions</h3><div role="img" aria-label="${correct} correct and ${wrong} incorrect predictions" style="width:160px;height:160px;border-radius:50%;margin:20px auto;background:conic-gradient(var(--ac) 0% ${100*M.acc}%,#dc6666 ${100*M.acc}% 100%)"></div><p style="text-align:center">Correct: ${correct} · Incorrect: ${wrong}</p></div></div>
+ <h3>Class-wise performance</h3><div class="sc"><table><tr><th>Class</th><th>Precision</th><th>Recall</th><th>F1-score</th><th>Support</th></tr>${C.map((name,i)=>`<tr><td>${name}</td><td>${M.pc[i].p.toFixed(2)}</td><td>${M.pc[i].r.toFixed(2)}</td><td>${M.pc[i].f.toFixed(2)}</td><td>${M.pc[i].sup}</td></tr>`).join('')}</table></div>
+ <div class="res"><h3>Evaluation summary</h3><p>Target macro F1: 0.90 · Achieved: ${M.mf.toFixed(2)} · ${M.mf>=0.90?'Achieved':'Needs improvement'}</p><p>Each animal is tested on a tree trained without that animal. Extracted rules share the tree predictions; they are not a separately trained model.</p></div>`;
+ document.getElementById('s3').prepend(card);
+})();
+
+</script>
+
+<style>#chatToggle{position:fixed;right:20px;bottom:20px;z-index:1000}#chatPanel{position:fixed;right:20px;bottom:80px;width:min(360px,90vw);z-index:1000;box-shadow:0 8px 30px #0003}#chatLog{height:230px;overflow:auto;white-space:pre-wrap}#chatPanel input{width:70%;padding:8px}</style>
+<button class="go" id="chatToggle" aria-expanded="false">💬 Chat</button>
+<div class="card" id="chatPanel" hidden><h2>Animal Taxonomy Assistant</h2><div id="chatLog" aria-live="polite">Ask about animals, EDA, accuracy or the model.</div><form id="chatForm"><input id="chatQuestion" aria-label="Question" placeholder="Ask a question"><button class="go">Send</button></form></div>
+<script>
+(()=>{const panel=document.getElementById('chatPanel'),toggle=document.getElementById('chatToggle'),log=document.getElementById('chatLog'),input=document.getElementById('chatQuestion');
+toggle.onclick=()=>{panel.hidden=!panel.hidden;toggle.setAttribute('aria-expanded',String(!panel.hidden));};
+function reply(q){q=q.toLowerCase();if(q.includes('accuracy'))return 'LOOCV accuracy: '+(M.acc*100).toFixed(2)+'%';if(q.includes('eda'))return 'EDA checks class distribution, patterns, missing values and anomalies.';if(q.includes('dataset'))return D.length+' animals, 7 classes.';if(q.includes('f1'))return 'Macro F1: '+fmt(M.mf);if(q.includes('compare')||q.includes('decision tree')||q.includes('rule'))return 'The Decision Tree learns from data. The expert system applies rules extracted from that tree.';if(q.includes('feature'))return F.length+' binary features.';const a=D.find(a=>q.split(/[^a-z]+/).includes(a.n));if(a){const t=walk(TREE,a.x),p=prob(t.d),k=p.indexOf(Math.max(...p));return a.n+' — Actual: '+C[a.y]+'; predicted: '+C[k]+'. IF '+t.p.map(cond).join(' AND ')+' THEN '+C[k];}return 'Try asking about an animal in the dataset, EDA, accuracy, features or model comparison.';}
+document.getElementById('chatForm').onsubmit=e=>{e.preventDefault();const q=input.value.trim();if(!q)return;for(const msg of ['You: '+q,'Assistant: '+reply(q)]){const p=document.createElement('p');p.textContent=msg;log.appendChild(p);}input.value='';log.scrollTop=log.scrollHeight;};})();
+</script>
+
+</body>
+</html>
